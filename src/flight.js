@@ -128,18 +128,18 @@ export function extractEvents(log) {
   const ev = [];
   if (log.format === 'bin') {
     const e = log.get('EV');
-    if (e) {
+    if (e && e.data.t) {
       e.data.Id.forEach((id, i) => {
         const name = EV_NAMES[id];
         if (name) ev.push({ t: e.data.t[i], kind: id === 10 || id === 11 || id === 15 ? 'arm' : 'event', id: `EV_${name}`, label: name });
       });
     }
     const arm = log.get('ARM');
-    if (arm && !e) {
+    if (arm && arm.data.t && !e) {
       arm.data.ArmState.forEach((s, i) => ev.push({ t: arm.data.t[i], kind: 'arm', id: s ? 'EV_ARMED' : 'EV_DISARMED', label: s ? 'ARMED' : 'DISARMED' }));
     }
     const err = log.get('ERR');
-    if (err) {
+    if (err && err.data.t) {
       err.data.Subsys.forEach((s, i) => {
         const code = err.data.ECode[i];
         const sub = ERR_SUBSYS[s] || `SUBSYS_${s}`;

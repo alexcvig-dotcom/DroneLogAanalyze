@@ -4,6 +4,8 @@ import { version } from '../package.json';
 import { analyzeFlight } from './flight.js';
 import { renderCharts } from './charts.js';
 import { renderMap } from './map.js';
+import { diagnose } from './diagnosis/index.js';
+import { renderDiagnosis } from './diagnosis/render.js';
 
 const $ = (sel) => document.querySelector(sel);
 const drop = $('#drop');
@@ -73,7 +75,8 @@ async function handleFile(file) {
         return;
       }
       setStatus('status.done', { sec: ((performance.now() - started) / 1000).toFixed(1) }, 1);
-      current = { name: file.name, log, flight: analyzeFlight(log) };
+      const flight = analyzeFlight(log);
+      current = { name: file.name, log, flight, diagnosis: diagnose(log, flight) };
       render(current);
     } else if (msg.type === 'error') {
       worker.terminate();
@@ -131,7 +134,7 @@ function chartMarkers(log, events) {
   return out;
 }
 
-function render({ name, log, flight }) {
+function render({ name, log, flight, diagnosis }) {
   if (view) { view.charts?.destroy(); view.map?.destroy(); view = null; }
   const s = log.summary();
   const { metrics, events, track, series } = flight;
@@ -168,6 +171,7 @@ function render({ name, log, flight }) {
 
   const hasMap = track.length > 1;
   result.innerHTML = `
+    ${renderDiagnosis(diagnosis, fmtTime)}
     <div class="grid2">
       <section class="card">
         <h2>${t('summary.title')}</h2>

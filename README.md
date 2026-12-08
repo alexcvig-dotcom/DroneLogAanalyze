@@ -19,8 +19,10 @@ Analyze ArduPilot flight logs to find the cause of a crash and suggest fixes.
 
 - [x] **v0.1** 網頁骨架、`.bin` / `.tlog` 解析、飛行摘要、中英介面 / Web app skeleton, parsers, summary, bilingual UI
 - [x] **v0.2** 飛行總覽圖表與軌跡地圖 / Charts and flight path map
-- [ ] **v0.3** 自動診斷：震動、電源、GPS/羅盤、EKF、馬達飽和、Failsafe / Automatic diagnosis
+- [x] **v0.3** 自動診斷：震動、電源、GPS/羅盤、EKF、馬達飽和、Failsafe / Automatic diagnosis
 - [ ] **v1.0** PDF 報告匯出與正式發布 / PDF report export and release
+
+診斷準確度請見 [docs/validation.md](docs/validation.md)。 / See [docs/validation.md](docs/validation.md) for diagnosis accuracy.
 
 ## 本機開發 / Local development
 
