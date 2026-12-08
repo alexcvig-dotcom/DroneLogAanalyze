@@ -77,6 +77,17 @@ Mission Planner records telemetry automatically (default `Documents\Mission Plan
 - 藍色虛線 = 飛行模式切換，紅線 = 錯誤事件，綠線 = 解鎖/上鎖。 / Blue dashed = mode change, red = error, green = arm/disarm.
 - 游標移動時，地圖上的藍點會顯示當時位置。 / The blue dot on the map follows the chart cursor.
 
+### 震動頻譜（FFT）/ Vibration spectrum (FFT)
+
+- 只分析飛行中（離地）的資料。最好的資料來源是 IMU 批次取樣：設定 `INS_LOG_BAT_MASK = 1` 後再飛一次。沒有批次取樣時改用一般 IMU 紀錄，但取樣率通常只有 25–400 Hz，看不到 50–300 Hz 的馬達噪聲。
+  Only airborne data is used. Best source is IMU batch sampling (`INS_LOG_BAT_MASK = 1`); otherwise regular IMU messages are used, which are often too slow (25–400 Hz) to show motor noise at 50–300 Hz.
+- 陀螺儀頻譜最重要：明顯的峰值通常是馬達/槳的轉速噪聲，2 倍、3 倍頻為諧波。灰色區塊是諧波陷波濾波器在懸停油門時的濾除範圍，峰值應落在灰色區塊內。
+  The gyro spectrum matters most: peaks are usually motor/prop noise, with harmonics at 2× and 3×. Grey bands show the harmonic notch stop band at hover; peaks should fall inside them.
+- `INS_LOG_BAT_OPT` 含 2 時記錄的是濾波後資料，峰值已被濾波器壓低，殘留的峰才是問題。
+  With `INS_LOG_BAT_OPT` bit 2 the data is post-filter, so remaining peaks are what still gets through.
+- 20 Hz 以下的突出峰值可能是 PID 振盪或機架剛性不足。
+  A distinct peak below 20 Hz may be PID oscillation or a flexible frame.
+
 ## 4. 匯出 PDF 報告 / Exporting a PDF report
 
 按頁面上方的「匯出 PDF 報告」，在列印視窗把目的地選為「另存為 PDF」。報告包含診斷結果、飛行摘要、軌跡圖、指標、所有發現與改善建議、時間軸圖表。如果先把圖表放大到某個時段，報告中的圖表也會是那個時段。

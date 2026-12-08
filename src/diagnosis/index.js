@@ -4,6 +4,8 @@
 import { RULES } from './rules.js';
 import { armedIntervals } from '../flight.js';
 import { periods, valueAt } from './util.js';
+import { spectrum } from './spectrum-rules.js';
+import { analyzeSpectrum } from '../spectrum.js';
 
 const SEV_WEIGHT = { critical: 3, warning: 1.2, info: 0.2 };
 
@@ -56,6 +58,12 @@ export function diagnose(log, flight) {
     flight: flightWindows(flight.series, armed, log.duration),
   };
   ctx.air = airborneWindows(ctx);
+  try {
+    ctx.spectrum = analyzeSpectrum(log, ctx.air.length ? ctx.air : ctx.flight);
+  } catch (err) {
+    console.warn('spectrum analysis failed', err);
+    ctx.spectrum = null;
+  }
 
   let findings = [];
   for (const rule of RULES) {
@@ -65,6 +73,11 @@ export function diagnose(log, flight) {
       // A rule failing on an unusual log must not break the whole report.
       console.warn(`diagnosis rule ${rule.name} failed`, err);
     }
+  }
+  try {
+    findings.push(...spectrum({ ...ctx, prior: findings }));
+  } catch (err) {
+    console.warn('diagnosis rule spectrum failed', err);
   }
   findings = findings.filter((f) => f && Number.isFinite(f.t ?? 0)).map((f) => ({ ...f, t: f.t ?? 0 }));
   findings.sort((a, b) => a.t - b.t);
@@ -81,7 +94,7 @@ export function diagnose(log, flight) {
     end.cat = 'crash';
   }
 
-  return { findings, ...rank(findings, ctx) };
+  return { findings, spectrum: ctx.spectrum, ...rank(findings, ctx) };
 }
 
 /** Pick the crash time and score candidate causes around it. */

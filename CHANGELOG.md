@@ -4,8 +4,13 @@
 
 ## [Unreleased]
 
+### 新增 / Added
+- 震動頻譜（FFT）分析：使用 IMU 批次取樣（ISBH/ISBD）或一般 IMU 資料，顯示陀螺儀與加速度計的 X/Y/Z 頻譜、標出共振峰與陷波濾波器的濾除範圍 / Vibration spectrum (FFT) from IMU batch sampling or regular IMU data, with resonance peaks and notch stop bands
+- 頻譜診斷：未啟用諧波陷波濾波器、陷波頻率與噪聲峰不符、低頻姿態振盪，並建議 INS_HNTCH_* 設定值（中英文）/ Spectrum findings with suggested INS_HNTCH_* values
+- PDF 報告加入頻譜圖 / Spectrum charts in the PDF report
+
 ### 改善 / Improved
-- 真實失事案例診斷準確度：Top-1 由 37% 提升到 53%、Top-3 由 56% 提升到 65%（43 份論壇 Log），模擬故障維持 70/70 / Real-crash accuracy top-1 37% → 53%, top-3 56% → 65%; SITL still 70/70
+- 真實失事案例診斷準確度：Top-1 由 37% 提升到 53%、Top-3 由 56% 提升到 67%（43 份論壇 Log），模擬故障維持 70/70 / Real-crash accuracy top-1 37% → 53%, top-3 56% → 67%; SITL still 70/70
 - 新增偵測：多顆羅盤方向不一致、EKF 不信任羅盤資料、姿態來回振盪（PID 過高） / New checks: compasses disagree, EKF rejecting compass, growing attitude oscillation
 - 起飛後不久 Log 中斷也判為空中斷電 / Log ending right after take-off now counts as in-air power loss
 - 新增 `scripts/eval-real.mjs` 可重現準確度驗證 / Reproducible accuracy script

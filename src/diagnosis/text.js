@@ -1,6 +1,8 @@
 // Explanations and fixes for every finding id, in Traditional Chinese and English.
 // detail strings use {var} placeholders filled from finding.vars.
 
+import { SPECTRUM_TEXT } from './spectrum-text.js';
+
 export const CATEGORY = {
   vibration: { zh: '震動', en: 'Vibration' },
   imu: { zh: 'IMU 感測器', en: 'IMU sensors' },
@@ -291,6 +293,7 @@ export const TEXT = {
     zh: { title: '推測為動力系統故障', detail: '失控前沒有發現感測器、電源或訊號異常。多旋翼在這種情況下最常見的原因是馬達、電變或螺旋槳故障（例如槳脫落、電變失步）。這是推論，請實際檢查機體確認。', fixes: MOTOR_FIX.zh },
     en: { title: 'Propulsion failure suspected', detail: 'No sensor, power or link problem was found before the loss of control. For multirotors the usual cause is then a motor, ESC or prop failure (thrown prop, ESC desync). This is an inference: inspect the aircraft to confirm.', fixes: MOTOR_FIX.en },
   },
+  ...SPECTRUM_TEXT,
 };
 
 /** Localised text for a finding. */
@@ -298,7 +301,7 @@ export function findingText(f, lang) {
   const l = lang === 'en' ? 'en' : 'zh';
   const entry = TEXT[f.id]?.[l] || { title: f.id, detail: '', fixes: [] };
   const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (f.vars && k in f.vars ? f.vars[k] : ''));
-  return { title: entry.title, detail: fill(entry.detail), fixes: entry.fixes };
+  return { title: entry.title, detail: fill(entry.detail), fixes: entry.fixes.map(fill) };
 }
 
 export const label = (table, key, lang) => table[key]?.[lang === 'en' ? 'en' : 'zh'] ?? key;

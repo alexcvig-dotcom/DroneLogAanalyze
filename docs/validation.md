@@ -45,9 +45,9 @@ ArduCopter 4.3 SITL，每類 10 份，故障類型已知。 / 10 logs per class 
 | 電源不穩 power_instability | 5 | 3 | **4** | 3 | **4** |
 | EKF 失效 ekf_failure | 4 | 3 | **4** | 3 | **4** |
 | 遙控失效 rc_failsafe | 3 | 1 | **2** | 2 | 2 |
-| PID 調參 pid_tuning_issue | 2 | 0 | **1** | 0 | **1** |
+| PID 調參 pid_tuning_issue | 2 | 0 | **1** | 0 | **2** |
 | GPS 品質 gps_quality_poor | 1 | 0 | 0 | 0 | 0 |
-| **合計 Total** | **43** | **16 (37%)** | **23 (53%)** | **24 (56%)** | **28 (65%)** |
+| **合計 Total** | **43** | **16 (37%)** | **23 (53%)** | **24 (56%)** | **29 (67%)** |
 
 「調整前」是用新的評估腳本重跑 v1.0.0 的結果（16/43）；v0.3.0 文件記載的 17/43 是用當時的臨時腳本算的，差 1 份來自計分方式（沒有結論時算「無」而不是排名第一的類別）。
 "Before" is v1.0.0 re-measured with the committed script (16/43). The 17/43 in the v0.3.0 notes came from an ad-hoc script that scored a no-verdict log by its top-ranked category.
@@ -64,7 +64,7 @@ ArduCopter 4.3 SITL，每類 10 份，故障類型已知。 / 10 logs per class 
 | EKF 切換主感測器（lane switch）歸類為 EKF / EKF lane switch counted as EKF | 這是 EKF 事件，IMU 故障另有專門的不一致檢查 / IMU faults have their own consistency check | EKF +1 |
 | 新增「姿態來回振盪」：誤差正負交替 ≥ 6 個半週期、先小後大 → PID 增益過高 / New growing-oscillation detector | 原本只看追蹤誤差大小，無法分辨調參問題 / Tracking error alone couldn't spot tuning problems | PID +1 |
 
-模擬故障（SITL）維持 70/70。 / SITL stays at 70/70.
+模擬故障（SITL）維持 70/70。合併震動頻譜分析後，頻譜的低頻振盪發現讓另一份 PID 案例進入前三名（Top-3 28 → 29）。 / SITL stays at 70/70. With the vibration spectrum merged, its low-frequency oscillation finding puts one more PID case in the top three (top-3 28 → 29).
 
 ### 未參與調參的 Log / Logs not used for tuning
 
