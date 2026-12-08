@@ -2,6 +2,13 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-09
+
+### 新增 / Added
+- 首頁內建 6 個展示範例，一鍵載入：正常飛行、震動過大、馬達故障墜機、空中斷電、GPS 訊號遺失、羅盤干擾 / 6 built-in demo logs on the home page: normal, vibration, motor failure, power loss, GPS loss, compass interference
+- 範例為自行模擬產生的 ArduCopter DataFlash Log（`scripts/make-demo-logs.mjs`），無第三方授權問題 / Demos are self-generated simulated logs, free of third-party licenses
+- 範例診斷結果的回歸測試 / Regression tests for the demo diagnoses
+
 ## [1.1.0] - 2026-12-09
 
 ### 變更 / Changed

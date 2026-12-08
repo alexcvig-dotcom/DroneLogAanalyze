@@ -39,6 +39,7 @@ Mission Planner records telemetry automatically (default `Documents\Mission Plan
 1. 把檔案拖到網頁上，或按「選擇檔案」。 / Drop the file on the page or click "Choose file".
 2. 47 MB 的 `.bin` 約 2 秒完成。 / A 47 MB `.bin` takes about 2 seconds.
 3. 右上角可切換繁體中文 / English。 / Switch language at the top right.
+4. 沒有 Log 時，可按首頁下方的展示範例按鈕（正常飛行、震動過大、馬達故障墜機、空中斷電、GPS 訊號遺失、羅盤干擾）。這些是程式模擬的飛行紀錄，用來示範各種診斷結果。 / Without a log, click a demo button on the home page (normal, vibration, motor failure, power loss, GPS loss, compass interference). These are simulated logs that show each kind of diagnosis.
 
 ## 3. 解讀結果 / Reading the results
 
