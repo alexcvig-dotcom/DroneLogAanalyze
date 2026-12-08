@@ -208,7 +208,7 @@ function spectrumInfo(spec, log) {
 }
 
 function render({ name, log, flight, diagnosis }) {
-  if (view) { view.charts?.destroy(); view.map?.destroy(); view.spectrum?.destroy(); view = null; }
+  if (view) { view.charts?.destroy(); view.map?.destroy(); view.spectrum?.destroy(); view.p3d?.destroy(); view.dead = true; view = null; }
   const s = log.summary();
   const { metrics, events, track, series } = flight;
   const locale = getLang() === 'en' ? 'en-US' : 'zh-TW';
@@ -248,7 +248,8 @@ function render({ name, log, flight, diagnosis }) {
         <div class="tiles">${metricTiles(metrics)}</div>
       </section>
     </div>
-    ${hasMap ? `<section class="card"><h2>${t('map.title')}</h2><div id="map" class="map"></div><p class="muted small">${t('map.note')}</p></section>` : ''}
+    ${hasMap ? `<section class="card"><h2>${t('map.title')}</h2><div id="map" class="map"></div><p class="muted small">${t('map.note')}</p></section>
+    <section class="card"><h2>${t('p3d.title')}</h2><div id="path3d" class="path3d"><p class="muted">${t('p3d.loading')}</p></div></section>` : ''}
     <section class="card">
       <h2>${t('charts.title')}</h2>
       <p class="muted small">${t('charts.hint')}</p>
@@ -270,14 +271,28 @@ function render({ name, log, flight, diagnosis }) {
       ${types}
     </details>`;
 
-  view = {};
-  if (hasMap) view.map = renderMap($('#map'), track, events);
+  const v = view = {};
+  if (hasMap) {
+    v.map = renderMap($('#map'), track, events);
+    // Three.js is loaded only when there is a GPS track to show.
+    import('./path3d.js').then(({ renderPath3d }) => {
+      if (v.dead) return;
+      v.p3d = renderPath3d($('#path3d'), {
+        track, series, modes: log.modes, events, fmtTime,
+        onTime: (time) => v.map?.setTime(time),
+      });
+    }).catch((err) => {
+      console.error(err);
+      const el = $('#path3d');
+      if (el && !v.dead) el.innerHTML = `<p class="muted">${t('p3d.noWebgl')}</p>`;
+    });
+  }
   view.charts = renderCharts($('#charts'), series, chartMarkers(log, events), log.duration, {
-    onCursor: (time) => view?.map?.setTime(time),
+    onCursor: (time) => { v.map?.setTime(time); v.p3d?.setTime(time); },
   });
   if (diagnosis.spectrum?.source) view.spectrum = renderSpectrum($('#spectrum'), diagnosis.spectrum, log.params);
   $('#pdf').addEventListener('click', () => printReport(current, {
-    fmtTime, metricTiles, summaryRows: summaryRows(name, log), chartsEl: $('#charts'), spectrumEl: $('#spectrum'), version,
+    fmtTime, metricTiles, summaryRows: summaryRows(name, log), chartsEl: $('#charts'), spectrumEl: $('#spectrum'), version, path3dImg: view?.p3d?.snapshot() ?? null,
   }));
   result.querySelectorAll('a.jump').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
