@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>無人機飛行 Log 分析器</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛩</text></svg>" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1 data-i18n="app.title">無人機飛行 Log 分析器</h1>
+        <p class="sub" data-i18n="app.subtitle"></p>
+      </div>
+      <select id="lang" aria-label="Language"></select>
+    </header>
+
+    <main>
+      <section id="drop" class="drop" tabindex="0">
+        <p class="drop-title" data-i18n="drop.title"></p>
+        <p class="drop-hint" data-i18n="drop.hint"></p>
+        <label class="btn">
+          <span data-i18n="drop.button"></span>
+          <input id="file" type="file" accept=".bin,.BIN,.tlog,.log" hidden />
+        </label>
+        <p class="privacy" data-i18n="app.privacy"></p>
+      </section>
+
+      <div id="status" class="status" role="status" hidden>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <span id="status-text"></span>
+      </div>
+
+      <div id="result"></div>
+    </main>
+
+    <footer>
+      <span id="version"></span> ·
+      <a href="https://github.com/alexcvig-dotcom/DroneLogAanalyze" target="_blank" rel="noopener" data-i18n="footer.source"></a>
+    </footer>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
