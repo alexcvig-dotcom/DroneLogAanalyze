@@ -7,6 +7,7 @@ import { renderMap } from './map.js';
 import { diagnose } from './diagnosis/index.js';
 import { renderDiagnosis } from './diagnosis/render.js';
 import { printReport } from './report.js';
+import { renderSpectrum } from './spectrum-chart.js';
 
 const $ = (sel) => document.querySelector(sel);
 const drop = $('#drop');
@@ -154,8 +155,30 @@ function summaryRows(name, log) {
   return rows;
 }
 
+/** Explanation of where the spectrum came from, plus the main peaks. */
+function spectrumInfo(spec, log) {
+  if (!spec || !spec.source) {
+    const key = log.format === 'bin' ? 'fft.none' : 'fft.tlog';
+    return `<p class="muted">${t(key)}</p>`;
+  }
+  const s0 = spec.sensors[0];
+  let html = `<p class="muted small">${t(spec.source === 'batch' ? 'fft.src.batch' : 'fft.src.imu', {
+    fs: s0.fs.toFixed(0), n: s0.segments, filt: t(spec.postFilter ? 'fft.post' : 'fft.pre'),
+  })}</p>`;
+  if (spec.source === 'imu') html += `<p class="fft-tip">${t('fft.enableBatch', { nyq: (s0.fs / 2).toFixed(0) })}</p>`;
+  const notches = spec.notches.filter((n) => n.enabled);
+  html += `<p class="muted small">${notches.length
+    ? t('fft.notchOn', { list: notches.map((n) => `${n.prefix}FREQ=${n.freq} BW=${n.bw} MODE=${n.mode}`).join('; ') })
+    : t('fft.notchOff')}</p>`;
+  const rows = spec.sensors.flatMap((s) => s.peaks.slice(0, 3).map((p) => `<tr><td>${t(s.kind === 'gyro' ? 'fft.k.gyro' : 'fft.k.accel')}</td><td>${p.axis.toUpperCase()}</td><td class="num">${p.freq.toFixed(1)}</td><td class="num">${p.amp.toFixed(3)} ${esc(s.unit)}</td><td class="num">${p.snr.toFixed(0)}</td></tr>`));
+  html += rows.length
+    ? `<div class="scroll"><table><thead><tr><th>${t('fft.col.sensor')}</th><th>${t('fft.col.axis')}</th><th>${t('fft.col.freq')}</th><th>${t('fft.col.amp')}</th><th>${t('fft.col.snr')}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+    : `<p class="muted small">${t('fft.noPeaks')}</p>`;
+  return html;
+}
+
 function render({ name, log, flight, diagnosis }) {
-  if (view) { view.charts?.destroy(); view.map?.destroy(); view = null; }
+  if (view) { view.charts?.destroy(); view.map?.destroy(); view.spectrum?.destroy(); view = null; }
   const s = log.summary();
   const { metrics, events, track, series } = flight;
   const locale = getLang() === 'en' ? 'en-US' : 'zh-TW';
@@ -201,6 +224,12 @@ function render({ name, log, flight, diagnosis }) {
       <p class="muted small">${t('charts.hint')}</p>
       <div id="charts"></div>
     </section>
+    <section class="card">
+      <h2>${t('fft.title')}</h2>
+      ${spectrumInfo(diagnosis.spectrum, log)}
+      <div id="spectrum"></div>
+      ${diagnosis.spectrum?.source ? `<p class="muted small">${t('fft.hint')}</p>` : ''}
+    </section>
     <div class="grid3">
       <section class="card"><h2>${t('events.title')}</h2>${evTable}</section>
       <section class="card"><h2>${t('modes.title')}</h2>${modes}</section>
@@ -216,8 +245,9 @@ function render({ name, log, flight, diagnosis }) {
   view.charts = renderCharts($('#charts'), series, chartMarkers(log, events), log.duration, {
     onCursor: (time) => view?.map?.setTime(time),
   });
+  if (diagnosis.spectrum?.source) view.spectrum = renderSpectrum($('#spectrum'), diagnosis.spectrum, log.params);
   $('#pdf').addEventListener('click', () => printReport(current, {
-    fmtTime, metricTiles, summaryRows: summaryRows(name, log), chartsEl: $('#charts'), version,
+    fmtTime, metricTiles, summaryRows: summaryRows(name, log), chartsEl: $('#charts'), spectrumEl: $('#spectrum'), version,
   }));
   result.querySelectorAll('a.jump').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();

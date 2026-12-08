@@ -170,3 +170,4 @@ a.jump:hover { text-decoration: underline; }
   .r-legend i { display: inline-block; width: 10px; height: 3px; margin-right: 3px; vertical-align: middle; }
   .r-foot { margin-top: 14px; border-top: 1px solid #ccc; padding-top: 4px; }
 }
+.fft-tip { padding: 8px 12px; border-left: 3px solid #bf8700; background: color-mix(in srgb, #bf8700 8%, var(--card)); border-radius: 4px; }
