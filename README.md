@@ -1,4 +1,6 @@
-# 無人機飛行 Log 分析器 / Drone Flight Log Analyzer
+# 實踐大學 AI無人機中心｜ArduPilot 飛行 Log 失事分析器
+
+Shih Chien University AI Drone Center · ArduPilot flight log crash analyzer
 
 分析 ArduPilot 無人機的飛行紀錄，協助判定失事原因並提出改善建議。
 Analyze ArduPilot flight logs to find the cause of a crash and suggest fixes.
@@ -57,6 +59,9 @@ Pushing to `main` runs the tests and deploys to GitHub Pages via GitHub Actions.
 npm run gen:mavlink -- /path/to/xml > src/parsers/mavlink-defs.json
 ```
 
-## 授權 / License
+## 版權 / Copyright
 
-MIT
+© 2026 實踐大學 AI無人機中心 · 設計者：七海哉太
+
+程式碼以 MIT 授權釋出。校徽與校名為實踐大學所有，不在 MIT 授權範圍內。
+Code is MIT licensed. The Shih Chien University name and logo belong to the university and are not covered by the MIT license.

@@ -19,6 +19,12 @@
 - 飛控不量測 Vcc（數值為 0）時不再誤報供電異常 / No false board-power alarm when Vcc is not measured
 - 墜機時間點不再被較早的重落地衝擊誤導 / Crash time no longer anchored on an earlier hard-landing spike
 
+## [1.0.1] - 2026-12-09
+
+### 變更 / Changed
+- 程式標題改為「實踐大學 AI無人機中心」，頁首加入校徽，網站圖示改為校徽 / Title changed to Shih Chien University AI Drone Center, university logo in header and favicon
+- 頁尾與 PDF 報告加入版權、設計者與版本資訊 / Copyright, designer and version in footer and PDF report
+
 ## [1.0.0] - 2026-12-08
 
 第一個正式版本。 / First stable release.
