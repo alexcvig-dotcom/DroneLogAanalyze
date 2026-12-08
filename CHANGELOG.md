@@ -2,6 +2,17 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-08
+
+### 新增 / Added
+- 自動診斷引擎，12 組規則：震動、IMU 一致性、電源、GPS、羅盤、EKF、氣壓計、動力系統、姿態控制、遙控/失效保護、墜機偵測、飛控硬體 / Diagnosis engine with 12 rule groups
+- 推估最可能的失事主因與信心程度，並列出其他相關因素 / Most likely root cause with confidence and related factors
+- 每項發現附中英文說明與改善建議，點擊時間可跳到圖表 / Bilingual explanation and fixes for every finding
+- 驗證報告 `docs/validation.md`：模擬故障 70/70，真實論壇案例 Top-1 40%、Top-3 58% / Validation report
+
+### 修正 / Fixed
+- 舊版韌體（無時間戳的 EV/ERR 訊息）解析時不再出錯 / Old firmware logs without timestamps on EV/ERR no longer crash the analysis
+
 ## [0.2.0] - 2026-12-08
 
 ### 新增 / Added
