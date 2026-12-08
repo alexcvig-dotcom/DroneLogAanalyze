@@ -145,6 +145,7 @@ export function buildReport(current, ui) {
       <h2>${t('charts.title')}</h2>
       ${chartImages(ui.chartsEl)}
     </section>
+    ${ui.spectrumEl?.querySelector('.chart') ? `<section class="r-break"><h2>${t('fft.title')}</h2>${chartImages(ui.spectrumEl)}</section>` : ''}
     ${events ? `<section><h2>${t('events.title')}</h2>${events}</section>` : ''}
     <footer class="r-foot">${t('diag.disclaimer')} · ${t('app.title')} v${ui.version} · https://alexcvig-dotcom.github.io/DroneLogAanalyze/</footer>`;
 }

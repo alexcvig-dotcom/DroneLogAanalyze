@@ -2,6 +2,13 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### 新增 / Added
+- 震動頻譜（FFT）分析：使用 IMU 批次取樣（ISBH/ISBD）或一般 IMU 資料，顯示陀螺儀與加速度計的 X/Y/Z 頻譜、標出共振峰與陷波濾波器的濾除範圍 / Vibration spectrum (FFT) from IMU batch sampling or regular IMU data, with resonance peaks and notch stop bands
+- 頻譜診斷：未啟用諧波陷波濾波器、陷波頻率與噪聲峰不符、低頻姿態振盪，並建議 INS_HNTCH_* 設定值（中英文）/ Spectrum findings with suggested INS_HNTCH_* values
+- PDF 報告加入頻譜圖 / Spectrum charts in the PDF report
+
 ## [1.0.0] - 2026-12-08
 
 第一個正式版本。 / First stable release.
