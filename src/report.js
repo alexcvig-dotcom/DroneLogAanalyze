@@ -114,8 +114,12 @@ export function buildReport(current, ui) {
 
   return `
     <header class="r-head">
+      <img class="r-logo" src="./logo.png" alt="" />
+      <div>
+      <div class="r-org">${t('app.title')}</div>
       <h1>${t('report.title')}</h1>
       <div class="r-meta">${esc(name)} · ${t('report.generated')}${colon}${new Date().toLocaleString(locale)}</div>
+      </div>
     </header>
     <section>
       <h2>${t('diag.title')}</h2>
@@ -147,7 +151,7 @@ export function buildReport(current, ui) {
     </section>
     ${ui.spectrumEl?.querySelector('.chart') ? `<section class="r-break"><h2>${t('fft.title')}</h2>${chartImages(ui.spectrumEl)}</section>` : ''}
     ${events ? `<section><h2>${t('events.title')}</h2>${events}</section>` : ''}
-    <footer class="r-foot">${t('diag.disclaimer')} · ${t('app.title')} v${ui.version} · https://alexcvig-dotcom.github.io/DroneLogAanalyze/</footer>`;
+    <footer class="r-foot">${t('diag.disclaimer')}<br/>© 2026 ${t('app.title')} · ${t('footer.designer')} · ${t('footer.version')} v${ui.version} · https://alexcvig-dotcom.github.io/DroneLogAanalyze/</footer>`;
 }
 
 /** Fill the hidden report container and open the print dialog. */

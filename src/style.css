@@ -171,3 +171,13 @@ a.jump:hover { text-decoration: underline; }
   .r-foot { margin-top: 14px; border-top: 1px solid #ccc; padding-top: 4px; }
 }
 .fft-tip { padding: 8px 12px; border-left: 3px solid #bf8700; background: color-mix(in srgb, #bf8700 8%, var(--card)); border-radius: 4px; }
+
+/* ---- v1.0.1: branding ---- */
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
+@media print {
+  .r-head { display: flex; align-items: center; gap: 12px; }
+  .r-logo { width: 52px; height: 52px; object-fit: contain; }
+  .r-org { font-size: 10pt; font-weight: 600; color: #1a7f37; }
+}
+.status[hidden] { display: none; }

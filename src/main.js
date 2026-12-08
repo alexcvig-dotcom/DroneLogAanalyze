@@ -30,12 +30,14 @@ for (const [code, label] of Object.entries(LANGS)) {
 langSel.value = getLang();
 langSel.addEventListener('change', () => setLang(langSel.value));
 onLangChange(() => {
+  showVersion();
   if (lastStatus) setStatus(...lastStatus);
   if (current) render(current);
 });
 document.documentElement.lang = getLang();
 applyStatic();
-$('#version').textContent = `v${version}`;
+const showVersion = () => { $('#version').textContent = `${t('footer.version')} v${version}`; };
+showVersion();
 
 // ---------- file input ----------
 fileInput.addEventListener('change', () => fileInput.files[0] && handleFile(fileInput.files[0]));
