@@ -2,7 +2,11 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-09
+
+### 變更 / Changed
+- 程式標題改為「實踐大學 AI無人機中心」，頁首加入校徽，網站圖示改為校徽 / Title changed to Shih Chien University AI Drone Center, university logo in header and favicon
+- 頁尾與 PDF 報告加入版權、設計者與版本資訊 / Copyright, designer and version in footer and PDF report
 
 ### 新增 / Added
 - 震動頻譜（FFT）分析：使用 IMU 批次取樣（ISBH/ISBD）或一般 IMU 資料，顯示陀螺儀與加速度計的 X/Y/Z 頻譜、標出共振峰與陷波濾波器的濾除範圍 / Vibration spectrum (FFT) from IMU batch sampling or regular IMU data, with resonance peaks and notch stop bands
@@ -16,14 +20,9 @@
 - 新增 `scripts/eval-real.mjs` 可重現準確度驗證 / Reproducible accuracy script
 
 ### 修正 / Fixed
+- 尚未載入檔案時不再顯示空的進度條 / Empty progress bar no longer shows before a file is loaded
 - 飛控不量測 Vcc（數值為 0）時不再誤報供電異常 / No false board-power alarm when Vcc is not measured
 - 墜機時間點不再被較早的重落地衝擊誤導 / Crash time no longer anchored on an earlier hard-landing spike
-
-## [1.0.1] - 2026-12-09
-
-### 變更 / Changed
-- 程式標題改為「實踐大學 AI無人機中心」，頁首加入校徽，網站圖示改為校徽 / Title changed to Shih Chien University AI Drone Center, university logo in header and favicon
-- 頁尾與 PDF 報告加入版權、設計者與版本資訊 / Copyright, designer and version in footer and PDF report
 
 ## [1.0.0] - 2026-12-08
 

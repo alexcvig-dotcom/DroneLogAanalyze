@@ -1,6 +1,6 @@
 {
   "name": "drone-log-analyze",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "ArduPilot flight log (.bin / .tlog) crash analyzer that runs entirely in the browser",
   "private": true,
   "type": "module",
