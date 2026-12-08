@@ -74,3 +74,23 @@ code { font-size: 0.85rem; }
 
 footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 16px; }
 footer a { color: var(--accent); }
+
+/* ---- v0.2: metrics, map, charts ---- */
+.small { font-size: 0.8rem; margin: 4px 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.tile-v { font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile-k { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+.grid2 { grid-template-columns: 1fr 1fr; margin: 16px 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }
+.grid3 .card { margin: 0; }
+@media (max-width: 900px) { .grid3, .grid2 { grid-template-columns: 1fr; } }
+.map { height: 420px; border-radius: 8px; }
+.chart { margin: 12px 0 20px; }
+.chart h3 { font-size: 0.9rem; margin: 0 0 4px; font-weight: 600; }
+.u-legend { font-size: 0.78rem; }
+.u-select { background: rgba(31, 111, 235, 0.12); }
+tr.ev-error td { color: var(--danger); }
+tr.ev-resolved td { color: var(--muted); }
+a.jump { color: var(--accent); text-decoration: none; }
+a.jump:hover { text-decoration: underline; }

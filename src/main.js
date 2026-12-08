@@ -1,6 +1,9 @@
 import { t, setLang, getLang, onLangChange, applyStatic, LANGS } from './i18n.js';
 import { reviveLogData } from './parsers/log-data.js';
 import { version } from '../package.json';
+import { analyzeFlight } from './flight.js';
+import { renderCharts } from './charts.js';
+import { renderMap } from './map.js';
 
 const $ = (sel) => document.querySelector(sel);
 const drop = $('#drop');
@@ -70,7 +73,7 @@ async function handleFile(file) {
         return;
       }
       setStatus('status.done', { sec: ((performance.now() - started) / 1000).toFixed(1) }, 1);
-      current = { name: file.name, log };
+      current = { name: file.name, log, flight: analyzeFlight(log) };
       render(current);
     } else if (msg.type === 'error') {
       worker.terminate();
@@ -94,8 +97,44 @@ export function fmtTime(sec) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
 
-function render({ name, log }) {
+let view = null; // live charts/map, destroyed on re-render
+
+function fmtNum(v, digits, unit) {
+  if (v == null || !Number.isFinite(v)) return '—';
+  return `${v.toFixed(digits)}${unit ? ` ${unit}` : ''}`;
+}
+
+function metricTiles(m) {
+  const tiles = [
+    ['m.flightTime', m.flightTime != null ? fmtTime(m.flightTime) : '—'],
+    ['m.maxAlt', fmtNum(m.maxAlt, 1, 'm')],
+    ['m.maxDist', fmtNum(m.maxDist, 0, 'm')],
+    ['m.pathLen', m.pathLen != null ? (m.pathLen >= 1000 ? fmtNum(m.pathLen / 1000, 2, 'km') : fmtNum(m.pathLen, 0, 'm')) : '—'],
+    ['m.maxSpeed', fmtNum(m.maxSpeed, 1, 'm/s')],
+    ['m.maxClimb', m.maxClimb != null ? `${m.maxClimb.toFixed(1)} / ${m.maxSink.toFixed(1)} m/s` : '—'],
+    ['m.volt', m.startVolt != null ? `${m.startVolt.toFixed(2)} → ${fmtNum(m.minVolt, 2, 'V')}` : '—'],
+    ['m.maxCurr', fmtNum(m.maxCurr, 1, 'A')],
+    ['m.mah', fmtNum(m.mah, 0, 'mAh')],
+    ['m.minSats', fmtNum(m.minSats, 0)],
+    ['m.maxVibe', fmtNum(m.maxVibe, 1, 'm/s²')],
+    ['m.errors', String(m.errorCount)],
+  ];
+  return tiles.map(([k, v]) => `<div class="tile"><div class="tile-v">${esc(v)}</div><div class="tile-k">${t(k)}</div></div>`).join('');
+}
+
+function chartMarkers(log, events) {
+  const out = log.modes.map((m) => ({ t: m.t, label: m.name, color: '#1f6feb', dash: true }));
+  for (const e of events) {
+    if (e.kind === 'error') out.push({ t: e.t, color: '#d1242f' });
+    else if (e.kind === 'arm') out.push({ t: e.t, color: '#1a7f37', label: e.label });
+  }
+  return out;
+}
+
+function render({ name, log, flight }) {
+  if (view) { view.charts?.destroy(); view.map?.destroy(); view = null; }
   const s = log.summary();
+  const { metrics, events, track, series } = flight;
   const locale = getLang() === 'en' ? 'en-US' : 'zh-TW';
   const rows = [
     ['summary.file', name],
@@ -110,28 +149,43 @@ function render({ name, log }) {
   if (s.stats.skippedBytes) rows.push(['summary.skipped', s.stats.skippedBytes.toLocaleString(locale)]);
   if (s.stats.badCrc) rows.push(['summary.badcrc', s.stats.badCrc.toLocaleString(locale)]);
 
+  const table = (head, body) => `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const timeCell = (sec) => `<td class="num"><a href="#" class="jump" data-t="${sec}">${fmtTime(sec)}</a></td>`;
+
   const modes = s.modes.length
-    ? `<table><thead><tr><th>${t('col.time')}</th><th>${t('col.mode')}</th></tr></thead><tbody>${s.modes
-        .map((m) => `<tr><td class="num">${fmtTime(m.t)}</td><td>${esc(m.name)}</td></tr>`)
-        .join('')}</tbody></table>`
+    ? table([t('col.time'), t('col.mode')], s.modes.map((m) => `<tr>${timeCell(m.t)}<td>${esc(m.name)}</td></tr>`).join(''))
     : `<p class="muted">${t('none')}</p>`;
-
+  const notable = events.filter((e) => e.kind !== 'event' || /LOST|EMERGENCY|RESET|CRASH/.test(e.id));
+  const evTable = notable.length
+    ? table([t('col.time'), t('col.event')], notable.map((e) => `<tr class="ev-${e.kind}">${timeCell(e.t)}<td>${esc(e.label)}</td></tr>`).join(''))
+    : `<p class="muted">${t('none')}</p>`;
   const texts = s.texts.length
-    ? `<div class="scroll"><table><thead><tr><th>${t('col.time')}</th><th>${t('col.message')}</th></tr></thead><tbody>${s.texts
-        .map((m) => `<tr><td class="num">${fmtTime(m.t)}</td><td>${esc(m.text)}</td></tr>`)
-        .join('')}</tbody></table></div>`
+    ? table([t('col.time'), t('col.message')], s.texts.map((m) => `<tr>${timeCell(m.t)}<td>${esc(m.text)}</td></tr>`).join(''))
     : `<p class="muted">${t('none')}</p>`;
-
-  const types = `<div class="scroll"><table><thead><tr><th>${t('types.name')}</th><th>${t('types.count')}</th><th>${t('types.fields')}</th></tr></thead><tbody>${s.types
+  const types = table([t('types.name'), t('types.count'), t('types.fields')], s.types
     .map((ty) => `<tr><td><code>${esc(ty.name)}</code></td><td class="num">${ty.count.toLocaleString(locale)}</td><td class="fields">${esc(ty.cols.filter((c) => c !== 't' && !c.startsWith('_')).join(', '))}</td></tr>`)
-    .join('')}</tbody></table></div>`;
+    .join(''));
 
+  const hasMap = track.length > 1;
   result.innerHTML = `
-    <section class="card">
-      <h2>${t('summary.title')}</h2>
-      <dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-    </section>
     <div class="grid2">
+      <section class="card">
+        <h2>${t('summary.title')}</h2>
+        <dl class="kv">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      </section>
+      <section class="card">
+        <h2>${t('metrics.title')}</h2>
+        <div class="tiles">${metricTiles(metrics)}</div>
+      </section>
+    </div>
+    ${hasMap ? `<section class="card"><h2>${t('map.title')}</h2><div id="map" class="map"></div><p class="muted small">${t('map.note')}</p></section>` : ''}
+    <section class="card">
+      <h2>${t('charts.title')}</h2>
+      <p class="muted small">${t('charts.hint')}</p>
+      <div id="charts"></div>
+    </section>
+    <div class="grid3">
+      <section class="card"><h2>${t('events.title')}</h2>${evTable}</section>
       <section class="card"><h2>${t('modes.title')}</h2>${modes}</section>
       <section class="card"><h2>${t('texts.title')}</h2>${texts}</section>
     </div>
@@ -139,4 +193,16 @@ function render({ name, log }) {
       <summary><h2>${t('types.title')} (${s.types.length})</h2></summary>
       ${types}
     </details>`;
+
+  view = {};
+  if (hasMap) view.map = renderMap($('#map'), track, events);
+  view.charts = renderCharts($('#charts'), series, chartMarkers(log, events), log.duration, {
+    onCursor: (time) => view?.map?.setTime(time),
+  });
+  result.querySelectorAll('a.jump').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const sec = Number(a.dataset.t);
+    view.charts.zoomTo(sec - 15, sec + 15);
+    $('#charts').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
 }
