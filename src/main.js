@@ -60,6 +60,34 @@ function setStatus(key, vars = {}, fraction = null, isError = false) {
   barFill.style.width = fraction == null ? '0%' : `${Math.round(fraction * 100)}%`;
 }
 
+// ---------- built-in demo logs (simulated, see scripts/make-demo-logs.mjs) ----------
+const DEMOS = ['normal', 'vibration', 'motor-failure', 'power-loss', 'gps-loss', 'compass'];
+function renderDemoButtons() {
+  const box = $('#demo-buttons');
+  box.innerHTML = '';
+  for (const id of DEMOS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'demo-btn';
+    b.textContent = t(`demo.${id}`);
+    b.addEventListener('click', () => loadDemo(id));
+    box.appendChild(b);
+  }
+}
+async function loadDemo(id) {
+  setStatus('status.reading', {}, 0);
+  try {
+    const res = await fetch(`./demo/demo-${id}.bin`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    handleFile(new File([blob], `demo-${id}.bin`));
+  } catch (err) {
+    setStatus('error.generic', { msg: err.message }, null, true);
+  }
+}
+renderDemoButtons();
+onLangChange(renderDemoButtons);
+
 async function handleFile(file) {
   result.innerHTML = '';
   current = null;

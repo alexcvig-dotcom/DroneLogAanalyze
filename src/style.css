@@ -181,3 +181,10 @@ a.jump:hover { text-decoration: underline; }
   .r-org { font-size: 10pt; font-weight: 600; color: #1a7f37; }
 }
 .status[hidden] { display: none; }
+
+/* ---- built-in demos ---- */
+.demos { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.demos-label { color: var(--muted); font-size: 0.85rem; }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.demo-btn { font: inherit; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.demo-btn:hover { background: var(--accent); color: #fff; }
