@@ -165,6 +165,18 @@ export const TEXT = {
     zh: { title: '羅盤受馬達電流干擾', detail: '磁場強度變化 {pct}%，且與電流的相關係數達 {corr}，表示羅盤受電源線或馬達電流干擾。', fixes: COMPASS_FIX.zh },
     en: { title: 'Compass interference from motor current', detail: 'Magnetic field varied {pct}% and correlates with current (r = {corr}): power wires or motors are disturbing the compass.', fixes: COMPASS_FIX.en },
   },
+  oscillation: {
+    zh: { title: '姿態來回振盪（PID 參數可能過高）', detail: '姿態誤差連續 {n} 個半週期來回擺動，最大約 {peak} 度，頻率約 {hz} Hz。擺幅越來越大通常代表 PID 增益過高（或機架太軟、槳鬆動），最後失去控制。', fixes: ['降低 ATC_RAT_RLL_P/D 與 ATC_RAT_PIT_P/D 約 25–50% 後重新試飛', '使用 AutoTune 自動調參', '確認機架、手臂與螺旋槳沒有鬆動', '更換馬達或槳後要重新調參'] },
+    en: { title: 'Attitude oscillation (PID gains likely too high)', detail: 'The attitude error swung back and forth for {n} half-cycles, peaking about {peak} degrees at roughly {hz} Hz. Growing swings usually mean PID gains are too high (or a flexible frame / loose props), ending in loss of control.', fixes: ['Lower ATC_RAT_RLL_P/D and ATC_RAT_PIT_P/D by 25–50% and test again', 'Run AutoTune', 'Check the frame, arms and props for looseness', 'Re-tune after changing motors or props'] },
+  },
+  compass_inconsistent: {
+    zh: { title: '多顆羅盤方向不一致', detail: '飛行中兩顆羅盤量到的磁場方向相差約 {deg} 度（ArduPilot 起飛前檢查的上限是 45 度）。其中一顆受干擾，或方向（COMPASS_ORIENT）設定錯誤。', fixes: COMPASS_FIX.zh },
+    en: { title: 'Compasses disagree', detail: 'In flight the two compasses pointed about {deg} degrees apart (ArduPilot pre-arm rejects more than 45). One is disturbed or has the wrong orientation (COMPASS_ORIENT).', fixes: COMPASS_FIX.en },
+  },
+  compass_ekf_reject: {
+    zh: { title: 'EKF 不信任羅盤資料', detail: 'EKF 的羅盤檢驗比值（SM）在 {pct}% 的飛行時間超過 0.5，最高約 {peak}。代表羅盤量到的磁場和飛控估計的航向不一致，常見原因是電源線或馬達干擾、內外羅盤方向設定錯誤或校準不良。', fixes: COMPASS_FIX.zh },
+    en: { title: 'EKF rejecting compass data', detail: 'The EKF compass test ratio (SM) was above 0.5 for {pct}% of the flight (peak about {peak}). The measured magnetic field disagrees with the estimated heading, usually from power-wire or motor interference, a wrong compass orientation or poor calibration.', fixes: COMPASS_FIX.en },
+  },
   ekf_innovation: {
     zh: { title: 'EKF 感測器檢驗失敗', detail: 'EKF 檢驗比值（{which}）超過 1，最高約 {peak}。代表感測器數據與預測不符：SV 速度、SP 位置、SH 高度、SM 羅盤。', fixes: EKF_FIX.zh },
     en: { title: 'EKF innovation check failed', detail: 'EKF test ratios ({which}) exceeded 1 (peak about {peak}), so sensor data did not match predictions. SV velocity, SP position, SH height, SM compass.', fixes: EKF_FIX.en },
