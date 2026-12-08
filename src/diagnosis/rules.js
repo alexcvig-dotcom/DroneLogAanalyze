@@ -98,7 +98,7 @@ export function imu(ctx) {
     if (firstT !== null) out.push({ id, cat: 'imu', sev: 'warning', t: firstT });
   }
   const lane = errEvents(ctx, 'EKF_PRIMARY').filter((e) => e.code !== 0 && inWindows(e.t, ctx.armed));
-  if (lane.length) out.push({ id: 'ekf_lane_switch', cat: 'imu', sev: 'warning', t: lane[0].t, vars: { n: lane.length } });
+  if (lane.length) out.push({ id: 'ekf_lane_switch', cat: 'ekf', sev: 'warning', t: lane[0].t, vars: { n: lane.length } });
   return out;
 }
 
@@ -135,12 +135,13 @@ export function power(ctx) {
   // Flight controller supply (POWR.Vcc)
   const vcc = typeSeries(log, 'POWR', 'Vcc');
   if (vcc) {
-    const vals = valuesIn(vcc, ctx.armed);
+    // Vcc = 0 means the board does not measure it (common on some boards and planes).
+    const vals = valuesIn(vcc, ctx.armed).filter((v) => v > 1);
     if (vals.length > 10) {
       const lo = quantile(vals, 0.01);
       const hi = quantile(vals, 0.99);
       if (lo < 4.5 || hi - lo > 0.35) {
-        const t = periods(vcc, (v) => v < 4.6, ctx.armed).first ?? ctx.armed[0]?.[0] ?? 0;
+        const t = periods(vcc, (v) => v > 1 && v < 4.6, ctx.armed).first ?? ctx.armed[0]?.[0] ?? 0;
         out.push({ id: 'board_power', cat: 'power', sev: lo < 4.3 ? 'critical' : 'warning', t, vars: { lo: lo.toFixed(2), hi: hi.toFixed(2) } });
       }
     }
@@ -201,6 +202,13 @@ export function compass(ctx) {
   const txt = findTexts(log, /compass.*(inconsistent|variance|not healthy|anomaly)|mag anomaly|Error compass/i).filter((x) => inWindows(x.t, ctx.armed));
   if (txt.length) out.push({ id: 'compass_text', cat: 'compass', sev: 'warning', t: txt[0].t, vars: { text: txt[0].text } });
 
+  // Two compasses pointing different ways: one of them is disturbed or mis-oriented.
+  // ArduPilot's pre-arm check rejects compasses more than 45 degrees apart.
+  const inc = compassInconsistency(log, flight);
+  if (inc && inc.p50 >= 25) {
+    out.push({ id: 'compass_inconsistent', cat: 'compass', sev: inc.p50 >= 45 ? 'critical' : 'warning', t: inc.first ?? flight[0]?.[0] ?? 0, vars: { deg: inc.p50.toFixed(0) } });
+  }
+
   // Field magnitude variation and correlation with current (motor/power-wire interference)
   if (log.format === 'bin' && log.has('MAG')) {
     const { col, ids } = instances(log, 'MAG');
@@ -234,6 +242,40 @@ export function compass(ctx) {
   return out;
 }
 
+/** Median angle (degrees) between the first and second compass field vectors in flight. */
+export function compassInconsistency(log, flight) {
+  if (log.format !== 'bin') return null;
+  const fields = ['MagX', 'MagY', 'MagZ'];
+  let A;
+  let B;
+  const { col, ids } = instances(log, 'MAG');
+  if (col && ids.length >= 2) {
+    A = fields.map((f) => typeSeries(log, 'MAG', f, { instCol: col, inst: ids[0] }));
+    B = fields.map((f) => typeSeries(log, 'MAG', f, { instCol: col, inst: ids[1] }));
+  } else if (log.has('MAG') && log.has('MAG2')) {
+    A = fields.map((f) => typeSeries(log, 'MAG', f));
+    B = fields.map((f) => typeSeries(log, 'MAG2', f));
+  } else return null;
+  if (A.some((s) => !s) || B.some((s) => !s)) return null;
+  const angs = [];
+  let first = null;
+  for (let i = 0; i < A[0].t.length; i += 2) {
+    const t = A[0].t[i];
+    if (!inWindows(t, flight)) continue;
+    const a = [A[0].v[i], A[1].v[i], A[2].v[i]];
+    const b = B.map((s) => valueAt(s, t));
+    const la = Math.hypot(...a);
+    const lb = Math.hypot(...b);
+    if (!la || !lb) continue;
+    const c = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (la * lb);
+    const ang = (Math.acos(Math.max(-1, Math.min(1, c))) * 180) / Math.PI;
+    if (ang >= 25 && first === null) first = t;
+    angs.push(ang);
+  }
+  if (angs.length < 20) return null;
+  return { p50: quantile(angs, 0.5), first };
+}
+
 // ---------------------------------------------------------------- EKF
 export function ekf(ctx) {
   const { log, flight } = ctx;
@@ -251,10 +293,24 @@ export function ekf(ctx) {
         if (p.longest >= 1 && !bad.some((b) => b.f === f && b.first <= p.first)) bad.push({ f, name: names[f], ...p });
       }
     }
-    if (bad.length) {
-      bad.sort((a, b) => a.first - b.first);
-      const navBad = bad.some((b) => b.f !== 'SM');
-      out.push({ id: 'ekf_innovation', cat: 'ekf', sev: navBad ? 'critical' : 'warning', t: bad[0].first, vars: { which: bad.map((b) => b.f).join(', '), peak: Math.max(...bad.map((b) => b.peak)).toFixed(1) } });
+    // Compass test ratio (SM) failing on its own means the magnetometer disagrees with the
+    // EKF's heading: a compass problem (interference, bad calibration), not an EKF fault.
+    const nav = bad.filter((b) => b.f !== 'SM');
+    if (nav.length) {
+      nav.sort((a, b) => a.first - b.first);
+      out.push({ id: 'ekf_innovation', cat: 'ekf', sev: 'critical', t: nav[0].first, vars: { which: nav.map((b) => b.f).join(', '), peak: Math.max(...nav.map((b) => b.peak)).toFixed(1) } });
+    }
+    // Sustained compass innovations: SM > 0.5 for a large share of the flight, or > 1 for a while.
+    const smS = typeSeries(log, type, 'SM', col ? { instCol: col, inst: ids[0] } : {});
+    const smV = valuesIn(smS, flight);
+    const smHigh = smV.length > 20 ? smV.filter((v) => v > 0.5).length / smV.length : 0;
+    const smBad = bad.find((b) => b.f === 'SM');
+    if (smHigh >= 0.25 || smBad) {
+      const p = periods(smS, (v) => v > 0.5, flight, { maxGap: 1 });
+      out.push({
+        id: 'compass_ekf_reject', cat: 'compass', sev: smHigh >= 0.25 && smBad ? 'critical' : 'warning',
+        t: smBad ? Math.min(smBad.first, p.first ?? Infinity) : p.first, vars: { pct: (smHigh * 100).toFixed(0), peak: (smBad?.peak ?? quantile(smV, 1)).toFixed(1) },
+      });
     }
   } else if (log.has('EKF_STATUS_REPORT')) {
     const fields = ['velocity_variance', 'pos_horiz_variance', 'pos_vert_variance', 'compass_variance'];
@@ -403,6 +459,12 @@ export function control(ctx) {
       return !(mode && (ctx.vehicle === 'copter' ? /ACRO|FLIP/ : acro).test(mode.name));
     });
   });
+  // Oscillation: the tracking error swinging back and forth around zero with a big amplitude,
+  // half-cycle after half-cycle. Growing swings that end in loss of control are the classic
+  // sign of PID gains set too high.
+  const osc = oscillation(S.roll, S.desRoll, notAcro) || (S.pitch && S.desPitch ? oscillation(S.pitch, S.desPitch, notAcro) : null);
+  if (osc) out.push({ id: 'oscillation', cat: 'control', sev: osc.growing && osc.peak >= 15 ? 'critical' : 'warning', t: osc.t, vars: { n: osc.n, peak: osc.peak.toFixed(0), hz: osc.hz.toFixed(1) } });
+
   const big = periods(err, (v) => v > 15, notAcro, { maxGap: 0.5 });
   if (big.longest >= 1) out.push({ id: 'control_loss', cat: 'control', sev: 'critical', t: big.first, symptom: true, vars: { peak: big.peak.toFixed(0) } });
   else {
@@ -416,6 +478,53 @@ export function control(ctx) {
     if (p.longest >= 0.3) out.push({ id: 'extreme_tilt', cat: 'crash', sev: 'critical', t: p.first, symptom: true, vars: { peak: p.peak.toFixed(0) } });
   }
   return out;
+}
+
+/**
+ * Look for >= 6 consecutive half-cycles of the signed attitude error, each peaking above 5 deg
+ * and lasting 0.1–3 s, starting while the error is still small. Returns the first such episode.
+ */
+export function oscillation(att, des, windows) {
+  const halves = []; // { t0, t1, peak }
+  let cur = null;
+  const flush = () => { if (cur) halves.push(cur); cur = null; };
+  for (let i = 0; i < att.t.length; i++) {
+    const t = att.t[i];
+    if (!inWindows(t, windows)) { flush(); continue; }
+    const e = att.v[i] - valueAt(des, t);
+    const sign = e >= 0 ? 1 : -1;
+    if (cur && (sign !== cur.sign || t - cur.t1 > 0.5)) {
+      const gap = t - cur.t1 > 0.5;
+      flush();
+      if (gap) halves.push(null);
+    }
+    if (!cur) cur = { sign, t0: t, t1: t, peak: 0 };
+    cur.t1 = t;
+    cur.peak = Math.max(cur.peak, Math.abs(e));
+  }
+  flush();
+  let run = [];
+  let best = null;
+  for (const h of halves) {
+    const ok = h && h.peak >= 5 && h.t1 - h.t0 >= 0.1 && h.t1 - h.t0 <= 3;
+    if (ok) run.push(h);
+    if (!ok || h === halves[halves.length - 1]) {
+      // Needs at least 4 swings while still under control (< 15 deg) before any larger one,
+      // so the tumble of a crash itself is not mistaken for a tuning oscillation.
+      const firstBig = run.findIndex((x) => x.peak >= 15);
+      const calm = firstBig < 0 ? run.length : firstBig;
+      if (run.length >= 6 && calm >= 4) {
+        const peaks = run.map((x) => x.peak);
+        const third = Math.max(1, Math.floor(run.length / 3));
+        const growing = mean(peaks.slice(-third)) > 1.5 * mean(peaks.slice(0, third));
+        const dur = run[run.length - 1].t1 - run[0].t0;
+        const res = { t: run[0].t0, n: run.length, peak: Math.max(...peaks), growing, hz: run.length / 2 / Math.max(dur, 0.1) };
+        if (!best) best = res;
+      }
+      run = [];
+    }
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------- RC / failsafes
@@ -460,7 +569,13 @@ export function crash(ctx) {
   if (last && duration - last[1] < 1 && S.alt) {
     const endAlt = valueAt(S.alt, duration);
     const hasDisarm = ctx.events.some((e) => e.id === 'EV_DISARMED' && e.t >= last[0]);
-    if (!hasDisarm && endAlt != null && endAlt > 3) out.push({ id: 'log_ended_in_air', cat: 'power', sev: 'critical', t: duration, vars: { alt: endAlt.toFixed(1) } });
+    // Also catch a reboot or brownout just after take-off: the autopilot had declared the
+    // vehicle airborne (NOT_LANDED) and throttle was still up when the log stopped.
+    const lastNotLanded = ctx.events.filter((e) => e.id === 'EV_NOT_LANDED' && e.t >= last[0]).at(-1);
+    const landedAfter = lastNotLanded && ctx.events.some((e) => /^EV_LAND_COMPLETE/.test(e.id) && e.t > lastNotLanded.t);
+    const thrEnd = S.thrOut ? valueAt(S.thrOut, duration) : null;
+    const justTookOff = lastNotLanded && !landedAfter && thrEnd != null && thrEnd > 0.1 && endAlt != null && endAlt > 0.5;
+    if (!hasDisarm && endAlt != null && (endAlt > 3 || justTookOff)) out.push({ id: 'log_ended_in_air', cat: 'power', sev: endAlt > 3 ? 'critical' : 'warning', t: duration, vars: { alt: endAlt.toFixed(1) } });
   }
   // Hard impact from IMU acceleration (> 4 g)
   if (log.format === 'bin' && log.has('IMU')) {

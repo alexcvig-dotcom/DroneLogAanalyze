@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { rank } from '../src/diagnosis/index.js';
 import { periods, intersect, quantile } from '../src/diagnosis/util.js';
-import { vibration, power, gps } from '../src/diagnosis/rules.js';
+import { vibration, power, gps, oscillation, compassInconsistency } from '../src/diagnosis/rules.js';
 import { TEXT, findingText } from '../src/diagnosis/text.js';
 
 const series = (t, v) => ({ t, v });
@@ -56,6 +56,44 @@ describe('rules', () => {
   });
 });
 
+// Minimal LogData stand-in: types map to { count, data: { t, field... } }.
+function fakeLog(types) {
+  return {
+    format: 'bin', texts: [], modes: [],
+    has: (n) => n in types,
+    get: (n) => (n in types ? { count: types[n].t.length, data: types[n] } : null),
+  };
+}
+
+describe('new rules', () => {
+  it('ignores POWR.Vcc = 0 (not measured) instead of flagging board power', () => {
+    const t = ramp(100, (i) => i);
+    const log = fakeLog({ POWR: { t, Vcc: t.map(() => 0) } });
+    const ids = power(baseCtx({}, { log })).map((f) => f.id);
+    expect(ids).not.toContain('board_power');
+  });
+  it('detects a growing attitude oscillation but not a single tumble', () => {
+    const t = ramp(300, (i) => i * 0.1);
+    const des = series(t, t.map(() => 0));
+    // ~1 Hz swings growing from 6 to 40 degrees
+    const grow = series(t, t.map((x) => Math.sin(2 * Math.PI * x) * (6 + x * 1.2)));
+    const o = oscillation(grow, des, [[0, 30]]);
+    expect(o).not.toBeNull();
+    expect(o.growing).toBe(true);
+    // Sudden tumble: big swings with no small ones first
+    const tumble = series(t, t.map((x) => (x > 20 ? Math.sin(2 * Math.PI * x) * 50 : 0.5)));
+    expect(oscillation(tumble, des, [[0, 30]])).toBeNull();
+  });
+  it('measures the angle between two compasses', () => {
+    const t = ramp(100, (i) => i);
+    const log = fakeLog({
+      MAG: { t, MagX: t.map(() => 300), MagY: t.map(() => 0), MagZ: t.map(() => 0) },
+      MAG2: { t, MagX: t.map(() => 0), MagY: t.map(() => 300), MagZ: t.map(() => 0) },
+    });
+    expect(compassInconsistency(log, [[0, 100]]).p50).toBeCloseTo(90);
+  });
+});
+
 describe('ranking', () => {
   it('picks the cause just before the crash, not consequences after it', () => {
     const findings = [
@@ -68,6 +106,24 @@ describe('ranking', () => {
     expect(r.verdict).toBe('crash');
     expect(r.anchor.id).toBe('control_loss');
     expect(r.rootCause.cat).toBe('motors');
+  });
+  it('anchors on a detected crash rather than an earlier impact spike', () => {
+    const findings = [
+      { id: 'impact', cat: 'crash', sev: 'warning', t: 18, symptom: true },
+      { id: 'board_power', cat: 'power', sev: 'critical', t: 160 },
+      { id: 'crash_detected', cat: 'crash', sev: 'critical', t: 170, symptom: true },
+    ];
+    const r = rank(findings, { vehicle: 'copter' });
+    expect(r.anchor.id).toBe('crash_detected');
+    expect(r.rootCause.cat).toBe('power');
+  });
+  it('treats a growing oscillation as the cause instead of guessing propulsion failure', () => {
+    const findings = [
+      { id: 'oscillation', cat: 'control', sev: 'critical', t: 389 },
+      { id: 'crash_detected', cat: 'crash', sev: 'critical', t: 401, symptom: true },
+    ];
+    const r = rank(findings, { vehicle: 'copter' });
+    expect(r.rootCause.cat).toBe('control');
   });
   it('reports healthy when nothing is found', () => {
     const r = rank([], { vehicle: 'copter' });

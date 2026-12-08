@@ -13,6 +13,10 @@ const CAT_PRIOR = {
   vibration: 1.0, hardware: 1.1, failsafe: 0.9, ekf: 0.75, control: 0.6, crash: 0,
 };
 
+// Findings whose category is usually a consequence but that are themselves a root cause.
+const ID_PRIOR = { oscillation: 1.0 };
+const prior = (f) => ID_PRIOR[f.id] ?? CAT_PRIOR[f.cat] ?? 1;
+
 function flightWindows(S, armed, duration) {
   const base = armed.length ? armed : [[0, duration]];
   // Shrink to time with throttle / altitude when we know it, to skip ground idle.
@@ -65,6 +69,11 @@ export function diagnose(log, flight) {
   findings = findings.filter((f) => f && Number.isFinite(f.t ?? 0)).map((f) => ({ ...f, t: f.t ?? 0 }));
   findings.sort((a, b) => a.t - b.t);
 
+  // EKF rejecting the compass with no other sign of a magnetometer problem is more often the
+  // estimator itself drifting (e.g. bad gyro bias); only blame the compass when corroborated.
+  const smReject = findings.find((f) => f.id === 'compass_ekf_reject');
+  if (smReject && !findings.some((f) => f.cat === 'compass' && f !== smReject)) smReject.cat = 'ekf';
+
   // The log ending in the air right after a crash/loss of control is the crash itself, not power loss.
   const end = findings.find((f) => f.id === 'log_ended_in_air');
   if (end && findings.some((f) => (f.id === 'control_loss' || f.cat === 'crash') && f.t <= end.t && end.t - f.t < 30)) {
@@ -80,7 +89,10 @@ export function rank(findings, ctx) {
   const symptoms = findings.filter((f) => f.symptom || f.cat === 'crash');
   const crashF = symptoms.filter((f) => f.cat === 'crash' || f.id === 'control_loss');
   const endInAir = findings.find((f) => f.id === 'log_ended_in_air');
-  const anchorF = [...crashF, ...(endInAir ? [endInAir] : [])].sort((a, b) => a.t - b.t)[0] || null;
+  // A lone IMU impact spike (hard landing, bump) is weaker evidence than a detected crash,
+  // loss of control or the log stopping in the air: only anchor on it when nothing else exists.
+  const strong = [...crashF.filter((f) => f.id !== 'impact'), ...(endInAir ? [endInAir] : [])];
+  const anchorF = (strong.length ? strong : crashF).sort((a, b) => a.t - b.t)[0] || null;
   const anchor = anchorF ? anchorF.t : null;
 
   const critical = findings.filter((f) => f.sev === 'critical');
@@ -94,7 +106,7 @@ export function rank(findings, ctx) {
   const has = (cat, sev = 'critical') => findings.some((f) => f.cat === cat && f.sev === sev);
   for (const f of findings) {
     if (f.symptom || f.cat === 'crash') continue;
-    let w = SEV_WEIGHT[f.sev] * (CAT_PRIOR[f.cat] ?? 1);
+    let w = SEV_WEIGHT[f.sev] * prior(f);
     if (anchor != null) {
       const dt = anchor - f.t;
       if (dt < -2) w *= 0.25; // after the crash: consequence
@@ -115,7 +127,7 @@ export function rank(findings, ctx) {
     cats.set(f.cat, c);
   }
   // Diminishing returns: many warnings in one category shouldn't outweigh one critical elsewhere.
-  for (const c of cats.values()) c.score = Math.min(c.score, Math.max(...c.findings.map((f) => SEV_WEIGHT[f.sev] * (CAT_PRIOR[f.cat] ?? 1))) * 1.6);
+  for (const c of cats.values()) c.score = Math.min(c.score, Math.max(...c.findings.map((f) => SEV_WEIGHT[f.sev] * prior(f))) * 1.6);
   const ranked = [...cats.values()].sort((a, b) => b.score - a.score || a.t - b.t);
 
   let rootCause = null;
