@@ -8,6 +8,16 @@ Analyze ArduPilot flight logs to find the cause of a crash and suggest fixes.
 > 所有解析都在瀏覽器內完成，Log 檔案不會上傳到任何伺服器。
 > Everything runs in your browser. Log files are never uploaded.
 
+## 功能 / Features
+
+- 解析飛控 SD 卡 `.bin` 與 Mission Planner `.tlog` / Parses `.bin` and `.tlog`
+- 自動診斷失事主因：震動、IMU、電源、GPS、羅盤、EKF、氣壓計、動力系統、姿態控制、遙控/失效保護、墜機、飛控硬體，附中英文改善建議 / Automatic root-cause diagnosis with fixes
+- 飛行指標、可同步縮放的時間軸圖表、GPS 軌跡地圖 / Metrics, synced charts, flight path map
+- 匯出 PDF 診斷報告 / PDF report export
+- 繁體中文 / English
+
+使用方式請見 **[使用說明 User guide](docs/USAGE.md)**。
+
 ## 支援格式 / Supported formats
 
 | 格式 Format | 來源 Source |
@@ -20,7 +30,7 @@ Analyze ArduPilot flight logs to find the cause of a crash and suggest fixes.
 - [x] **v0.1** 網頁骨架、`.bin` / `.tlog` 解析、飛行摘要、中英介面 / Web app skeleton, parsers, summary, bilingual UI
 - [x] **v0.2** 飛行總覽圖表與軌跡地圖 / Charts and flight path map
 - [x] **v0.3** 自動診斷：震動、電源、GPS/羅盤、EKF、馬達飽和、Failsafe / Automatic diagnosis
-- [ ] **v1.0** PDF 報告匯出與正式發布 / PDF report export and release
+- [x] **v1.0** PDF 報告匯出與正式發布 / PDF report export and release
 
 診斷準確度請見 [docs/validation.md](docs/validation.md)。 / See [docs/validation.md](docs/validation.md) for diagnosis accuracy.
 

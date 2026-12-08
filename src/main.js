@@ -6,6 +6,7 @@ import { renderCharts } from './charts.js';
 import { renderMap } from './map.js';
 import { diagnose } from './diagnosis/index.js';
 import { renderDiagnosis } from './diagnosis/render.js';
+import { printReport } from './report.js';
 
 const $ = (sel) => document.querySelector(sel);
 const drop = $('#drop');
@@ -134,10 +135,8 @@ function chartMarkers(log, events) {
   return out;
 }
 
-function render({ name, log, flight, diagnosis }) {
-  if (view) { view.charts?.destroy(); view.map?.destroy(); view = null; }
+function summaryRows(name, log) {
   const s = log.summary();
-  const { metrics, events, track, series } = flight;
   const locale = getLang() === 'en' ? 'en-US' : 'zh-TW';
   const rows = [
     ['summary.file', name],
@@ -151,6 +150,16 @@ function render({ name, log, flight, diagnosis }) {
   ];
   if (s.stats.skippedBytes) rows.push(['summary.skipped', s.stats.skippedBytes.toLocaleString(locale)]);
   if (s.stats.badCrc) rows.push(['summary.badcrc', s.stats.badCrc.toLocaleString(locale)]);
+
+  return rows;
+}
+
+function render({ name, log, flight, diagnosis }) {
+  if (view) { view.charts?.destroy(); view.map?.destroy(); view = null; }
+  const s = log.summary();
+  const { metrics, events, track, series } = flight;
+  const locale = getLang() === 'en' ? 'en-US' : 'zh-TW';
+  const rows = summaryRows(name, log);
 
   const table = (head, body) => `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   const timeCell = (sec) => `<td class="num"><a href="#" class="jump" data-t="${sec}">${fmtTime(sec)}</a></td>`;
@@ -171,6 +180,10 @@ function render({ name, log, flight, diagnosis }) {
 
   const hasMap = track.length > 1;
   result.innerHTML = `
+    <div class="toolbar">
+      <button id="pdf" class="btn">${t('report.button')}</button>
+      <span class="muted small">${t('report.hint')}</span>
+    </div>
     ${renderDiagnosis(diagnosis, fmtTime)}
     <div class="grid2">
       <section class="card">
@@ -203,6 +216,9 @@ function render({ name, log, flight, diagnosis }) {
   view.charts = renderCharts($('#charts'), series, chartMarkers(log, events), log.duration, {
     onCursor: (time) => view?.map?.setTime(time),
   });
+  $('#pdf').addEventListener('click', () => printReport(current, {
+    fmtTime, metricTiles, summaryRows: summaryRows(name, log), chartsEl: $('#charts'), version,
+  }));
   result.querySelectorAll('a.jump').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     const sec = Number(a.dataset.t);

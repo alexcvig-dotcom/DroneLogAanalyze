@@ -86,3 +86,15 @@ describe('texts', () => {
     expect(findingText({ id: 'batt_low', vars: { cells: 4, v: '3.10' } }, 'zh').detail).toContain('4S');
   });
 });
+
+describe('report track svg', async () => {
+  const { trackSvg } = await import('../src/report.js');
+  it('draws start/end markers and a path', () => {
+    const svg = trackSvg([[0, 25, 121, 0], [10, 25.001, 121.001, 10], [20, 25.002, 121, 5]], [{ t: 15, kind: 'error' }]);
+    expect(svg).toContain('<path');
+    expect((svg.match(/<circle/g) || []).length).toBe(3);
+  });
+  it('returns empty for no track', () => {
+    expect(trackSvg([], [])).toBe('');
+  });
+});
