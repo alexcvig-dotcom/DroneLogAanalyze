@@ -2,6 +2,13 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-09
+
+### 新增 / Added
+- 3D 飛行路線模擬（Three.js）：航線依高度、速度或飛行模式上色，附地面投影與高度垂線；四軸機體模型依 Log 的位置與 Roll/Pitch/Yaw 播放飛行，可調速度（1×–200×）、高度放大、鏡頭跟隨，點錯誤事件可跳到該時間 / 3D flight replay: path coloured by altitude, speed or mode, quadcopter replaying logged position and attitude, speed 1×–200×, altitude scale, follow camera, jump to error events
+- 3D 視圖與圖表游標、地圖同步；PDF 報告附 3D 視角截圖 / 3D view synced with the chart cursor and map; PDF report includes a 3D snapshot
+- Three.js 只在有 GPS 軌跡時才載入，不影響首頁載入速度 / Three.js loads only when a GPS track exists
+
 ## [1.2.0] - 2026-12-09
 
 ### 新增 / Added

@@ -78,6 +78,15 @@ Mission Planner records telemetry automatically (default `Documents\Mission Plan
 - 藍色虛線 = 飛行模式切換，紅線 = 錯誤事件，綠線 = 解鎖/上鎖。 / Blue dashed = mode change, red = error, green = arm/disarm.
 - 游標移動時，地圖上的藍點會顯示當時位置。 / The blue dot on the map follows the chart cursor.
 
+### 3D 飛行路線模擬 / 3D flight replay
+
+- 有 GPS 定位的 Log 會在地圖下方顯示 3D 航線。拖曳旋轉、滾輪縮放、右鍵平移。 / Logs with GPS show a 3D flight path below the map. Drag to rotate, scroll to zoom, right-drag to pan.
+- 按 ▶ 播放：機體依 Log 的位置與 Roll/Pitch/Yaw 姿態重現飛行，紅色機臂是機頭方向。可調播放速度（1×–200×）。 / Press ▶ to replay the flight with the logged position and attitude; red arms mark the front. Speed 1×–200×.
+- 航線可依高度、速度或飛行模式上色；高度差很小的長距離航線可把「高度放大」設為 2× 或 5×。 / Colour the path by altitude, speed or flight mode; use the altitude scale for long, flat flights.
+- 勾選「鏡頭跟隨」讓視角跟著機體；按錯誤事件標籤可直接跳到該時間點。 / "Follow vehicle" keeps the camera on the aircraft; click an error chip to jump to it.
+- 移動圖表游標時 3D 機體會同步移動；播放時地圖上的藍點也會跟著走。PDF 報告會附上目前的 3D 視角截圖。 / The chart cursor moves the 3D vehicle, playback moves the map dot, and the PDF report includes the current 3D view.
+- 高度是相對起飛點的高度，沒有地形資料，因此地面是平的。 / Altitude is relative to home; there is no terrain, so the ground is flat.
+
 ### 震動頻譜（FFT）/ Vibration spectrum (FFT)
 
 - 只分析飛行中（離地）的資料。最好的資料來源是 IMU 批次取樣：設定 `INS_LOG_BAT_MASK = 1` 後再飛一次。沒有批次取樣時改用一般 IMU 紀錄，但取樣率通常只有 25–400 Hz，看不到 50–300 Hz 的馬達噪聲。

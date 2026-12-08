@@ -141,6 +141,7 @@ export function buildReport(current, ui) {
       <h2>${t('metrics.title')}</h2>
       <div class="tiles">${ui.metricTiles(flight.metrics)}</div>
     </section>
+    ${ui.path3dImg ? `<section><h2>${t('p3d.title')}</h2><img class="r-3d" src="${ui.path3dImg}" alt="" /></section>` : ''}
     <section class="r-break">
       <h2>${t('diag.findings')}</h2>
       ${findings}

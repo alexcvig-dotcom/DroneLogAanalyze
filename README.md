@@ -15,6 +15,7 @@ Analyze ArduPilot flight logs to find the cause of a crash and suggest fixes.
 - 解析飛控 SD 卡 `.bin` 與 Mission Planner `.tlog` / Parses `.bin` and `.tlog`
 - 自動診斷失事主因：震動、IMU、電源、GPS、羅盤、EKF、氣壓計、動力系統、姿態控制、遙控/失效保護、墜機、飛控硬體，附中英文改善建議 / Automatic root-cause diagnosis with fixes
 - 飛行指標、可同步縮放的時間軸圖表、GPS 軌跡地圖 / Metrics, synced charts, flight path map
+- 3D 飛行路線模擬：依 Log 位置與姿態播放飛行過程，可依高度/速度/模式上色 / 3D flight replay with logged position and attitude
 - 震動 FFT 頻譜：找出共振頻率並建議諧波陷波濾波器設定 / Vibration FFT spectrum with harmonic notch suggestions
 - 匯出 PDF 診斷報告 / PDF report export
 - 內建 6 個展示範例（模擬資料），沒有 Log 也能一鍵試用 / 6 built-in demo logs (simulated) to try without your own log
