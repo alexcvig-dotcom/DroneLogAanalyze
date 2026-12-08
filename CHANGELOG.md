@@ -2,6 +2,15 @@
 
 本專案遵循 [語意化版本](https://semver.org/lang/zh-TW/)。 / This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-08
+
+第一個正式版本。 / First stable release.
+
+### 新增 / Added
+- 一鍵匯出 PDF 診斷報告（瀏覽器列印為 PDF，中文清晰可搜尋）：診斷結果、飛行摘要、軌跡圖、指標、所有發現與改善建議、時間軸圖表 / PDF report export via the browser's print to PDF
+- 中英文使用說明 `docs/USAGE.md`：如何取得 Log、建議記錄參數、如何解讀結果 / Bilingual user guide
+- 頁尾加入使用說明連結 / User guide link in the footer
+
 ## [0.3.0] - 2026-12-08
 
 ### 新增 / Added
